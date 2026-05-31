@@ -14,9 +14,8 @@ from evabox import utils, ephys, motive
 animal = "eb02"
 date = "20250717"
 
-# %% params
-params = utils.params_dict(animal, date)
-paths = utils.build_paths(params['animal'], params['date'])
+# %% 
+paths = utils.build_paths(animal, date)
 
 #%%
 paths

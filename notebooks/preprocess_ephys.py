@@ -3,21 +3,106 @@
 %autoreload 2
 
 # %% imports
-import numpy as np
-import pandas as pd
-import yaml
-import glob, os
 from pathlib import Path
 from evabox import utils, ephys
 
 # %% input
-animal = "eb08"
-date = "20250425"
+animal  = "eb08"
+date    = "20260425"
+fs = 30_000
+fps=120
+session = f"{animal}_{date}"
 
 # %% params
 paths = utils.build_paths(animal, date)
 paths
 
-#%% output folder
-out_dir = paths['data_processed_ephys']
-#%%
+# %% ---------------load metadata sheets---------------
+sessions_df    = utils.load_tab(animal, "Sessions")
+subsessions_df = utils.load_tab(animal, "SubSessions")
+surgery_df     = utils.load_tab(animal, "Surgery")
+
+# %% ---------------(optional) inspect what would be discovered---------------
+# Sanity-check the raw subsession tree + per-subsession settings.xml/.dat.
+subs = ephys.discover_subsession_paths(paths["data_raw_ephys"], session, stream="ProbeA")
+for sid, info in subs.items():
+    print(sid, "→", info["dat_path"])
+
+# %%
+ttl_type = sessions_df.loc[sessions_df["Session"] == session, "TTL"].iloc[0]
+
+# %% ---------------(optional) inspect TTL-derived periods---------------
+# Same call build_session_file makes internally; useful to confirm the period
+# count matches the SubSessions sheet before running the full build.
+periods_df = ephys.get_periods_df(
+    animal, date, paths["data_processed_ttl"],
+    ttl_type=ttl_type, fs=fs, fps=fps, verbose=True,
+)
+periods_df
+
+# %% ---------------(optional) inspect bit_volts resolution---------------
+# Confirm we get 0.7629 from the probe model (NP2013), NOT 0.195 from .oebin.
+first_sub = next(iter(subs.values()))
+bv, bv_source = ephys.resolve_bit_volts(
+    settings_xml  = first_sub["settings_xml"],
+    oebin_rec_dir = first_sub["rec_dir"],
+    verbose       = True,
+)
+print(f"bit_volts = {bv} ({bv_source})")
+
+# %% ---------------build the HDF5 spike-file for this session---------------
+# Where the test Kilosort output lives — switch to "kilosort4" once the
+# production sort is done.
+ks_dir = paths["data_processed_ephys"] / "kilosort_test"
+
+out_path = paths["data_processed_ephys"] / f"{session}_spikes.h5"
+out_path.parent.mkdir(parents=True, exist_ok=True)
+
+out_path = ephys.build_session_file(
+    out_path       = out_path,
+    session        = session,
+    ks_dir         = ks_dir,
+    raw_ephys_dir  = paths["data_raw_ephys"],
+    ttl_path       = paths["data_processed_ttl"],
+    sessions_df    = sessions_df,
+    subsessions_df = subsessions_df,
+    surgery_df     = surgery_df,
+    bombcell_dir   = None,         # not run yet — pass paths["data_processed_ephys"]/"bombcell" once it lands
+    # bit_volts is auto-resolved from settings.xml → NP2013 → 0.7629.
+    # Pass `bit_volts=...` to override (or to silence the warning if .oebin is wrong).
+    unit_types                = ("good", "mua"),
+    waveform_target_n_spikes  = 200,
+    waveform_window           = (30, 60),
+    waveform_min_spikes       = 50,
+    acg_bin_ms = 1.0, acg_max_lag_ms = 200.0,
+    isi_bin_ms = 1.0, isi_max_ms     = 200.0,
+    mode = "w",
+)
+
+# %% ---------------open + inspect the produced file---------------
+with ephys.Session(out_path) as s:
+    print(s.attrs)
+    print("subsessions:", s.subsessions)
+    print(s.units.head())
+    sp = s.get_spikes(s.subsessions[0])
+    print("spikes in sub[0]:", sp["times_samples"].shape)
+    raw_wf, mean_wf = s.get_waveforms(int(s.units["unit_id"].iloc[0]))
+    print("waveforms:", raw_wf.shape, mean_wf.shape)
+
+# %% ---------------(on demand) write binned firing-rate matrices---------------
+# One named subgroup per (bin_size_ms, smoothing_sigma_ms). Re-runnable —
+# overwrites the same subgroup if you change parameters.
+for sub in subs:
+    ephys.write_binned(out_path, sub, bin_size_ms=10,  smoothing_sigma_ms=0)
+    ephys.write_binned(out_path, sub, bin_size_ms=50,  smoothing_sigma_ms=20)
+    ephys.write_binned(out_path, sub, bin_size_ms=100, smoothing_sigma_ms=50)
+
+# %% ---------------reading back binned matrices---------------
+with ephys.Session(out_path) as s:
+    m, t, ids = s.get_binned(s.subsessions[0], bin_size_ms=50, smoothing_sigma_ms=20)
+    print("matrix:", m.shape, "bin_centers_s:", t.shape, "unit_ids:", ids.shape)
+
+# %% ---------------(later) re-run after bombcell lands---------------
+# Once `bombcell/` exists, re-run with `bombcell_dir=...` to refresh labels.
+# The build is destructive (mode="w"); rebuilding is usually cheap enough.
+# %%
