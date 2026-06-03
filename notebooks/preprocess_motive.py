@@ -11,8 +11,8 @@ from pathlib import Path
 from evabox import utils, ephys, motive
 
 # %% input
-animal = "eb02"
-date = "20250717"
+animal = "eb08"
+date = "20260425"
 
 # %% 
 paths = utils.build_paths(animal, date)

@@ -7,11 +7,11 @@ from pathlib import Path
 from evabox import utils, ephys
 
 # %% input
-animal  = "eb08"
-date    = "20260425"
+animal, date = "eb08", "20260425"
+session = f"{animal}_{date}"
+
 fs = 30_000
 fps=120
-session = f"{animal}_{date}"
 
 # %% params
 paths = utils.build_paths(animal, date)
@@ -53,7 +53,7 @@ print(f"bit_volts = {bv} ({bv_source})")
 # %% ---------------build the HDF5 spike-file for this session---------------
 # Where the test Kilosort output lives — switch to "kilosort4" once the
 # production sort is done.
-ks_dir = paths["data_processed_ephys"] / "kilosort_test"
+ks_dir = paths["data_processed_ephys"] / "kilosort4" / "sorter_output"
 
 out_path = paths["data_processed_ephys"] / f"{session}_spikes.h5"
 out_path.parent.mkdir(parents=True, exist_ok=True)
