@@ -20,7 +20,7 @@ paths
 # %% ---------------load metadata sheets---------------
 sessions_df    = utils.load_tab(animal, "Sessions")
 subsessions_df = utils.load_tab(animal, "SubSessions")
-surgery_df     = utils.load_tab(animal, "Surgery")
+surgery_df     = utils.load_tab(animal, "Surgeries")
 
 # %% ---------------(optional) inspect what would be discovered---------------
 # Sanity-check the raw subsession tree + per-subsession settings.xml/.dat.
@@ -41,7 +41,7 @@ periods_df = ephys.get_periods_df(
 periods_df
 
 # %% ---------------(optional) inspect bit_volts resolution---------------
-# Confirm we get 0.7629 from the probe model (NP2013), NOT 0.195 from .oebin.
+# Confirm we get 0.195 from the .oebin (what Open Ephys wrote the .dat with), NOT 0.7629.
 first_sub = next(iter(subs.values()))
 bv, bv_source = ephys.resolve_bit_volts(
     settings_xml  = first_sub["settings_xml"],
@@ -68,8 +68,8 @@ out_path = ephys.build_session_file(
     subsessions_df = subsessions_df,
     surgery_df     = surgery_df,
     bombcell_dir   = None,         # not run yet — pass paths["data_processed_ephys"]/"bombcell" once it lands
-    # bit_volts is auto-resolved from settings.xml → NP2013 → 0.7629.
-    # Pass `bit_volts=...` to override (or to silence the warning if .oebin is wrong).
+    # bit_volts is auto-resolved from the .oebin → 0.195 (correct for Open Ephys).
+    # Pass `bit_volts=...` only to override (e.g. a raw SpikeGLX .ap.bin with no .oebin).
     unit_types                = ("good", "mua"),
     waveform_target_n_spikes  = 200,
     waveform_window           = (30, 60),

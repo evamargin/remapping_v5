@@ -1,0 +1,82 @@
+# NWB metadata for animal eb08.
+#
+# ONLY things no sheet knows: rig geometry, coordinate conventions, arena notes.
+#
+# Subject identity (ID, DateOfBirth, Species, Strain, Sex, Name, Batch) and
+# Lab / Institution / Experimenter come from the **Meta tab of the eb08 Google
+# Sheet** and are read at conversion time — do not duplicate them here, or the
+# two will drift. Session-specific facts (start time, tasks, durations) come from
+# the Motive CSV headers and the Sessions/SubSessions tabs.
+#
+# Sources for what IS here: data/raw/eb08/*/motive/*_config.json, and marker
+# geometry measured from the processed h5.
+
+NWBFile:
+  experiment_description: >-
+    Open-field remapping. A rat with a chronic Neuropixels 2.0 implant (HPC/PPC/thalamus)
+    alternates sleep blocks with foraging in two arenas: BOF, a ~1.0 x 1.5 m rectangular
+    open field, and COF, a circular open field of ~1.40 m diameter. Head position and
+    orientation are tracked at 120 Hz with OptiTrack Motive.
+  keywords:
+    - hippocampus
+    - remapping
+    - place cells
+    - open field
+    - motion capture
+  # session_description, session_start_time and identifier are filled per session
+  # by the converter (start time comes from the first take's CSV header).
+
+# Local wall-clock timezone of the recording rig. Motive writes naive local
+# timestamps ('2026-04-25 11.21.21.698 AM'); NWB requires them to be tz-aware.
+timezone: Europe/Berlin
+
+# ── behaviour rig ─────────────────────────────────────────────────────────────
+# Values are identical across all 33 eb08 takes (verified from the _config.json
+# sidecars); Exposure/Threshold come from the SubSessions sheet.
+Behavior:
+  device:
+    name: OptiTrack
+    description: >-
+      OptiTrack motion capture, Motive 3.4. CSV export via Motive Batch Processor
+      (tak_to_csv_avi.py). Units metres, global/world coordinate space, quaternion
+      rotation. Exposure 3000, threshold 120. One reference video per take, MJPEG.
+    manufacturer: NaturalPoint
+  sampling_rate_hz: 120.0
+  # Motive's own axis convention, preserved as exported: Y is vertical, the
+  # horizontal plane is X-Z. Plotting code flips X for display; the stored data is not flipped.
+  reference_frame: >-
+    Global/world space as defined by the Motive ground-plane calibration.
+    Right-handed, Y vertical (up), horizontal plane is X-Z. Units metres.
+  # Case-insensitive substring that identifies the animal's rigid body; every
+  # other rigid body is treated as an arena/object.
+  animal_body_key: rat
+
+# ── rigid bodies that are arenas, not animals ─────────────────────────────────
+# Geometry measured from the marker sets in the processed h5, for the record.
+arenas:
+  BOF:
+    description: "Rectangular open field, ~1.01 x 1.52 m footprint, wall ~0.55 m. 11 markers."
+  COF:
+    description: "Circular open field, fitted radius 0.701 m (diameter 1.40 m), wall ~0.47 m. 17 markers."
+
+# ── surgery (from the eb08 Surgery sheet tab) ─────────────────────────────────
+# Kept here for the record; the ephys converter will turn this into
+# /general/surgery and the electrode table. Coordinates in mm.
+surgery:
+  - date: "20260414"
+    implant: ring
+  - date: "20260414"
+    implant: bipolar_electrode
+    target: MFB
+    ap: -2.0
+    ml: -2.0
+    dv: 8.5
+    angle: 0.0
+  - date: "20260422"
+    implant: neuropixel2.0_new
+    target: "HPC, PPC, thalamus"
+    ap: -3.8
+    ml: 3.0
+    dv: 5.0
+    orientation: coronal
+    angle: 0.0
