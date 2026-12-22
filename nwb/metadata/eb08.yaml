@@ -1,12 +1,12 @@
 # NWB metadata for animal eb08.
 #
-# ONLY things no sheet knows: rig geometry, coordinate conventions, arena notes.
+# ONLY things data/meta does not know: rig geometry, coordinate conventions, arena notes.
 #
 # Subject identity (ID, DateOfBirth, Species, Strain, Sex, Name, Batch) and
-# Lab / Institution / Experimenter come from the **Meta tab of the eb08 Google
-# Sheet** and are read at conversion time — do not duplicate them here, or the
+# Lab / Institution / Experimenter come from **data/meta** (animals/eb08/animal.yaml,
+# read as the Animals table at conversion time) — do not duplicate them here, or the
 # two will drift. Session-specific facts (start time, tasks, durations) come from
-# the Motive CSV headers and the Sessions/SubSessions tabs.
+# the Motive CSV headers and the Sessions/SubSessions tables of data/meta.
 #
 # Sources for what IS here: data/raw/eb08/*/motive/*_config.json, and marker
 # geometry measured from the processed h5.
