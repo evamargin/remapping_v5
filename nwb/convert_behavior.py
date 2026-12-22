@@ -18,7 +18,7 @@ from pathlib import Path
 
 import yaml
 
-from evabox import utils
+from evabox import meta, utils
 from evabox.nwb import build_behavior_nwb, metadata_from_sheet
 
 HERE = Path(__file__).resolve().parent
@@ -49,8 +49,6 @@ def main(argv=None):
     ap.add_argument("--metadata", type=Path, default=None,
                     help="per-animal YAML (default: nwb/metadata/<animal>.yaml)")
     ap.add_argument("--out", type=Path, default=None)
-    ap.add_argument("--refresh-sheets", action="store_true",
-                    help="force a fresh sheet fetch instead of using the cache")
     args = ap.parse_args(argv)
 
     meta_path = args.metadata or HERE / "metadata" / f"{args.animal}.yaml"
@@ -68,12 +66,10 @@ def main(argv=None):
         / f"sub-{args.animal}_ses-{args.date}_behavior.nwb"
     )
 
-    # sheets: cached by default so a build is reproducible and offline-safe
-    refresh = True if args.refresh_sheets else None
-
+    # the tables of the animal from data/meta (same columns as the sheet tabs; the sheet is not read)
     def _tab(name):
         try:
-            return utils.load_tab(args.animal, name, refresh=refresh)
+            return meta.table(args.animal, name)
         except Exception as exc:
             print(f"warning: no {name} sheet ({exc})", file=sys.stderr)
             return None
@@ -81,8 +77,8 @@ def main(argv=None):
     subsessions = _tab("SubSessions")
     sessions = _tab("Sessions")
 
-    # The Animals tab is the source of truth for who the animal is and where it was
-    # recorded; the YAML only supplies what no sheet knows. Sheet wins on conflict.
+    # The Animals table (data/meta) is the source of truth for who the animal is and where it was
+    # recorded; the YAML only supplies what no table knows. The table wins on conflict.
     sheet_meta = metadata_from_sheet(
         _tab("Animals"), args.animal, timezone=metadata.get("timezone", "UTC")
     )
@@ -97,10 +93,13 @@ def main(argv=None):
         + f"; max_gap_frames={args.max_gap_frames}, position_kind={args.position_kind}"
     )
     metadata["_source_script_file_name"] = Path(__file__).name
+    meta_commit = subprocess.run(["git", "-C", str(meta.folder()), "describe", "--always", "--dirty"],
+                                 capture_output=True, text=True).stdout.strip()
+    metadata["_source_script"] += f"; data/meta {meta_commit}"  # which version of the animal facts was read
 
     print(f"raw    : {motive_dir}")
     print(f"meta   : {meta_path}")
-    print(f"sheets : {utils.tab_cache_path('SubSessions')}")
+    print(f"data/meta: {meta.folder()} @ {meta_commit}")
     print(f"out    : {out}")
 
     written = build_behavior_nwb(

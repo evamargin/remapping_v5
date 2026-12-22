@@ -8,7 +8,7 @@ import pandas as pd
 import yaml
 import glob, os
 from pathlib import Path
-from evabox import utils, ephys, motive
+from evabox import utils, ephys, motive, meta
 
 # %% input
 animal = "eb08"
@@ -47,9 +47,9 @@ assert len(sessions) == 1, f"CSVs span multiple sessions: {sessions}"
 session = sessions.pop()                 # e.g. 'eb08_20260425'
 animal  = session.split("_")[0]          # e.g. 'eb08'
 # %%
-# --- load the two google-sheet tabs (your existing utils.load_tab) ---
-sessions_df    = utils.load_tab(animal, "Sessions")
-subsessions_df = utils.load_tab(animal, "SubSessions")
+# --- the two tables of the animal, from data/meta (same columns as the sheet tabs) ---
+sessions_df    = meta.table(animal, "Sessions")
+subsessions_df = meta.table(animal, "SubSessions")
 # %%
 # --- build the HDF5 file for this session ---
 out_path = Path(paths["data_processed_motive"]) / f"{session}_motive.h5"

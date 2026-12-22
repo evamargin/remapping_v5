@@ -4,7 +4,7 @@
 
 # %% imports
 from pathlib import Path
-from evabox import utils, ephys
+from evabox import utils, ephys, meta
 
 # %% input
 animal, date = "eb08", "20260425"
@@ -17,10 +17,10 @@ fps=120
 paths = utils.build_paths(animal, date)
 paths
 
-# %% ---------------load metadata sheets---------------
-sessions_df    = utils.load_tab(animal, "Sessions")
-subsessions_df = utils.load_tab(animal, "SubSessions")
-surgery_df     = utils.load_tab(animal, "Surgeries")
+# %% ---------------load the metadata tables, from data/meta (same columns as the sheet tabs)---------------
+sessions_df    = meta.table(animal, "Sessions")
+subsessions_df = meta.table(animal, "SubSessions")
+surgery_df     = meta.table(animal, "Surgeries")
 
 # %% ---------------(optional) inspect what would be discovered---------------
 # Sanity-check the raw subsession tree + per-subsession settings.xml/.dat.
