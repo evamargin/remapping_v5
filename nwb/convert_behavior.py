@@ -67,12 +67,8 @@ def main(argv=None):
     )
 
     # the tables of the animal from data/meta (same columns as the sheet tabs; the sheet is not read)
-    def _tab(name):
-        try:
-            return meta.table(args.animal, name)
-        except Exception as exc:
-            print(f"warning: no {name} sheet ({exc})", file=sys.stderr)
-            return None
+    def _tab(name):  # a missing or broken animal file stops the conversion (it used to be an offline sheet: warned)
+        return meta.table(args.animal, name)
 
     subsessions = _tab("SubSessions")
     sessions = _tab("Sessions")
